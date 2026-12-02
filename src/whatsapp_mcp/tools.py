@@ -5,9 +5,6 @@ import re
 from datetime import datetime, timezone, timedelta
 from typing import Optional
 
-import httpx
-
-from whatsapp_mcp.config import BRIDGE_URL
 from whatsapp_mcp.db import (
     get_chat_db,
     get_contacts_db,
@@ -428,71 +425,3 @@ def get_unread_summary(max_chats: int = 10, messages_per_chat: int = 5) -> str:
         "chats": chats,
         "count": len(chats),
     })
-
-
-# ---------------------------------------------------------------------------
-# Bridge tools (require WhatsApp Web connection)
-# ---------------------------------------------------------------------------
-
-
-def get_bridge_status() -> dict:
-    """Get bridge connection status."""
-    try:
-        resp = httpx.get(f"{BRIDGE_URL}/api/status", timeout=5)
-        status = resp.json().get("status", "unknown")
-    except Exception:
-        return {"status": "bridge_offline"}
-
-    result = {"status": status}
-
-    if status == "qr_pending":
-        try:
-            qr_resp = httpx.get(f"{BRIDGE_URL}/api/qr", timeout=5)
-            qr_data = qr_resp.json()
-            if qr_data.get("qr"):
-                result["qr_data_url"] = qr_data["qr"]
-        except Exception:
-            pass
-
-    return result
-
-
-def send_message(recipient_jid: str, message: str) -> dict:
-    """Send a message through the bridge."""
-    try:
-        resp = httpx.post(
-            f"{BRIDGE_URL}/api/send",
-            json={"recipient": recipient_jid, "message": message},
-            timeout=30,
-        )
-        return resp.json()
-    except httpx.ConnectError:
-        return {"success": False, "error": "Bridge not running"}
-    except Exception as e:
-        return {"success": False, "error": str(e)}
-
-
-def get_incoming_messages(since_minutes: int = 5) -> dict:
-    """Get recent incoming messages from the bridge."""
-    since_minutes = max(1, min(since_minutes, 60))
-    since_ts = int((datetime.now(tz=timezone.utc) - timedelta(minutes=since_minutes)).timestamp())
-
-    try:
-        status = httpx.get(f"{BRIDGE_URL}/api/status", timeout=5).json()
-        if status.get("status") != "connected":
-            return {
-                "messages": [],
-                "error": f"Bridge is {status.get('status', 'unavailable')}, not connected. "
-                         "Incoming messages are unavailable until it reconnects.",
-            }
-
-        resp = httpx.get(
-            f"{BRIDGE_URL}/api/incoming",
-            params={"since": since_ts},
-            timeout=10,
-        )
-        return resp.json()
-    except httpx.ConnectError:
-        return {"messages": [], "error": "Bridge not running"}
-    except Exception as e:
-        return {"messages": [], "error": str(e)}

@@ -4,9 +4,9 @@ Check it out on https://mcp.paperknife.app/
 
 <!-- mcp-name: io.github.kalki-kgp/whatsapp-macos -->
 
-A [Model Context Protocol](https://modelcontextprotocol.io) server that connects Claude to your WhatsApp. Ask Claude to catch you up on unread chats, search your message history, or send a reply.
+A [Model Context Protocol](https://modelcontextprotocol.io) server that connects Claude to your WhatsApp. Ask Claude to catch you up on unread chats, or search your message history.
 
-Reading works in about a minute with no QR scan and no Node.js. Sending is optional and needs one extra step.
+Reading works in about a minute with no QR scan and no Node.js. Sending messages is not supported in this fork.
 
 <p align="center">
   <img src="https://img.shields.io/badge/platform-macOS-blue" alt="macOS">
@@ -16,12 +16,11 @@ Reading works in about a minute with no QR scan and no Node.js. Sending is optio
 
 ## Features
 
-Search contacts by name or phone number. Read chat history with date filtering. List recent conversations with unread counts. Summarize everything you haven't read yet. Send replies and receive incoming messages once the bridge is connected.
+Search contacts by name or phone number. Read chat history with date filtering. List recent conversations with unread counts. Summarize everything you haven't read yet.
 
 ## Requirements
 
 - macOS with the WhatsApp desktop app installed and logged in
-- Node.js 18+, only if you want to send messages
 
 You don't need to install Python. `uvx` fetches a suitable version on its own.
 
@@ -105,50 +104,26 @@ Just ask Claude:
 - "What did John say yesterday?"
 - "Catch me up on unread messages"
 
-### Sending messages (requires bridge)
-
-1. Start the WhatsApp bridge:
-   ```bash
-   cd bridge && npm install && npm start
-   ```
-
-2. Ask Claude to check connection:
-   - "Check WhatsApp status"
-   
-3. If it shows a QR code, open the data URL in a browser and scan with your phone
-
-4. Once connected, you can send:
-   - "Send a message to Mom saying I'll be late"
-   - "Reply to John with 'sounds good'"
-
 ## Tools
 
-| Tool | Description | Requires Bridge |
-|------|-------------|-----------------|
-| `whatsapp_status` | Check connection, get QR if needed | No |
-| `whatsapp_search_contacts` | Search contacts by name/phone | No |
-| `whatsapp_list_chats` | List recent conversations | No |
-| `whatsapp_get_messages` | Get messages from a chat | No |
-| `whatsapp_search_messages` | Search across all chats | No |
-| `whatsapp_unread` | Get unread message summary | No |
-| `whatsapp_send` | Send a message | Yes |
-| `whatsapp_incoming` | Get real-time incoming messages | Yes |
+| Tool | Description |
+|------|-------------|
+| `whatsapp_search_contacts` | Search contacts by name/phone |
+| `whatsapp_list_chats` | List recent conversations |
+| `whatsapp_get_messages` | Get messages from a chat |
+| `whatsapp_search_messages` | Search across all chats |
+| `whatsapp_unread` | Get unread message summary |
 
 ## How it works
 
 ```
 Claude ──MCP──▶ WhatsApp MCP Server
                        │
-                       ├──▶ Local SQLite DBs (read messages)
-                       │    ~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/
-                       │
-                       └──▶ WhatsApp Bridge (:3010) ──▶ WhatsApp Web
-                            (for sending)
+                       └──▶ Local SQLite DBs (read messages)
+                            ~/Library/Group Containers/group.net.whatsapp.WhatsApp.shared/
 ```
 
-Read operations query the local WhatsApp database directly, so they work offline and need no bridge.
-
-**Send operations** go through the bridge, which connects to WhatsApp Web using [Baileys](https://github.com/WhiskeySockets/Baileys).
+Read operations query the local WhatsApp database directly, so they work offline.
 
 ## Development
 
@@ -167,7 +142,7 @@ python -m whatsapp_mcp
 ## Privacy
 
 - All data stays local. The server reads messages from your own WhatsApp database
-- No data is sent to external servers (except WhatsApp Web when sending)
+- No data is sent to external servers
 - The MCP server runs locally on your machine
 
 ## License
